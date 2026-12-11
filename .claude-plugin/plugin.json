@@ -1,0 +1,7 @@
+{
+  "name": "pin",
+  "version": "0.5.0",
+  "description": "Pin Claude's responses, notes and checklists to a side pane",
+  "types": "./types/index.d.ts",
+  "license": "MIT"
+}
