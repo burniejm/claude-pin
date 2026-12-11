@@ -1,5 +1,7 @@
 # pin
 
+**[Watch the infomercial →](https://john-macy.github.io/claude-pin/)**
+
 A Claude Code mod that keeps Claude's responses in a side pane, so a long review stays on screen while you keep working instead of getting lost in the scrollback.
 
 ## Commands

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/pin — As seen in your terminal!</title>
+<meta name="description" content="Tired of scrolling up to find that one long Claude response? /pin keeps it in a side pane. Free. MIT licensed. Operators are not standing by.">
+<style>
+  :root {
+    --studio: #1832c8;
+    --studio-deep: #0e1f8a;
+    --burst: #ffe11a;
+    --call: #e01a22;
+    --vhs: #3fe0ff;
+    --white: #ffffff;
+    --black: #000000;
+    --shout: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif;
+    --body: Verdana, Geneva, Tahoma, sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--studio);
+    color: var(--white);
+    font: 16px/1.6 var(--body);
+    /* The studio backdrop: a soft spotlight on blue seamless paper. */
+    background-image: radial-gradient(ellipse 80% 60% at 50% 0%, #2f4cf0 0%, var(--studio) 55%, var(--studio-deep) 100%);
+    background-attachment: fixed;
+  }
+  a { color: var(--burst); }
+  :focus-visible { outline: 4px solid var(--burst); outline-offset: 3px; }
+
+  .wrap { width: min(1080px, 100% - 2rem); margin-inline: auto; }
+  .hero-grid > *, .ba > *, .wait-grid > *, .features > *, .quotes > * { min-width: 0; }
+  body { overflow-x: clip; }
+  section { padding-block: 4.5rem; }
+
+  h1, h2, .shout {
+    font-family: var(--shout);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+    margin: 0;
+    text-shadow: 3px 3px 0 var(--black), 6px 6px 0 rgba(0,0,0,.35);
+  }
+  h1 { font-size: clamp(2.8rem, 5.6vw, 4.9rem); }
+  h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); margin-bottom: 1.25rem; }
+  p { max-width: 62ch; margin: 0 0 1rem; }
+
+  /* ---------- Starbursts ---------- */
+  .burst {
+    --size: 9rem;
+    width: var(--size); height: var(--size);
+    display: grid; place-items: center; text-align: center;
+    background: var(--burst); color: var(--call);
+    font: 400 calc(var(--size) / 7.5)/1.05 var(--shout);
+    padding: calc(var(--size) * .24);
+    clip-path: polygon(50% 0%, 59% 13%, 75% 6%, 76% 22%, 93% 22%, 86% 37%, 100% 46%, 88% 56%, 96% 72%, 79% 74%, 77% 91%, 62% 85%, 50% 100%, 38% 85%, 23% 91%, 21% 74%, 4% 72%, 12% 56%, 0% 46%, 14% 37%, 7% 22%, 24% 22%, 25% 6%, 41% 13%);
+    transform: rotate(-12deg);
+    flex: none;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { padding-top: 2.5rem; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.5rem; align-items: center; }
+  .hero h1 .line2 { color: var(--burst); display: block; }
+  .hero .lede { font-size: 1.15rem; margin-top: 1.5rem; }
+  .hero-burst { position: absolute; right: -3.25rem; top: -4.25rem; --size: 10rem; animation: pulse 1.6s ease-in-out infinite; z-index: 10; }
+  @keyframes pulse { 50% { transform: rotate(-8deg) scale(1.07); } }
+
+  /* The TV set */
+  .tv-holder { position: relative; }
+  .tv {
+    background: linear-gradient(#5b4a3a, #3b2f25);
+    border-radius: 28px;
+    padding: 22px 22px 46px;
+    box-shadow: 0 20px 40px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.15);
+    position: relative;
+  }
+  .tv::after { /* the dials */
+    content: ""; position: absolute; right: 30px; bottom: 13px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #222; box-shadow: -30px 0 0 #222, -60px 0 0 #8c1a1a;
+  }
+  .screen {
+    position: relative; aspect-ratio: 4 / 3;
+    border-radius: 22px / 30px;
+    overflow: hidden; background: var(--black);
+    font: 11.5px/1.45 var(--mono); color: #c9d1d9;
+  }
+  .screen::before { /* scanlines */
+    content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.28) 2px 3px);
+  }
+  .screen::after { /* curvature glow */
+    content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%);
+  }
+  .chat { position: absolute; inset: 0 0 2.6em 0; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .chat-roll { animation: roll 9s linear infinite; }
+  .chat .you { color: var(--vhs); }
+  .chat .dim { color: #6e7681; }
+  .chat p { margin: 0 0 6px; max-width: none; }
+  @keyframes roll { from { transform: translateY(45%); } to { transform: translateY(-55%); } }
+
+  .pane {
+    position: absolute; z-index: 4; top: 0; right: 0; bottom: 0; width: 46%;
+    background: #0d1117; border-left: 2px solid var(--burst);
+    padding: 12px; transform: translateX(105%);
+    animation: pane-in 9s ease-out infinite;
+  }
+  .pane .title { color: var(--burst); font-weight: 700; margin-bottom: 8px; }
+  .pane .rule { color: #6e7681; display: flex; justify-content: space-between; }
+  .pane .rule span:last-child { color: #8b949e; }
+  .pane .ok { color: #7ee787; }
+  .pane p { margin: 0 0 8px; }
+  @keyframes pane-in {
+    0%, 30% { transform: translateX(105%); }
+    38%, 92% { transform: translateX(0); }
+    100% { transform: translateX(105%); }
+  }
+  .caption {
+    position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: 2.6em;
+    background: rgba(0,0,0,.82); border-top: 2px solid var(--burst);
+    text-align: center; font: 400 15px/1 var(--shout); letter-spacing: .04em;
+    color: var(--white); text-shadow: 2px 2px 0 var(--black);
+  }
+  .caption .a, .caption .b { position: absolute; left: 0; right: 0; top: .75em; }
+  .caption .a { animation: cap-a 9s steps(1) infinite; }
+  .caption .b { animation: cap-b 9s steps(1) infinite; opacity: 0; color: var(--burst); }
+  @keyframes cap-a { 0% { opacity: 1; } 34% { opacity: 0; } }
+  @keyframes cap-b { 0% { opacity: 0; } 34% { opacity: 1; } 95% { opacity: 0; } }
+
+  /* Lower-third banner */
+  .lower-third {
+    margin-top: 2rem; display: flex; align-items: stretch;
+    font: 400 1.25rem/1 var(--shout); letter-spacing: .03em;
+    box-shadow: 5px 5px 0 var(--black);
+    width: fit-content; max-width: 100%;
+  }
+  .lower-third .tag { background: var(--call); padding: .7rem 1rem; }
+  .lower-third .msg { background: var(--white); color: var(--studio-deep); padding: .7rem 1rem; }
+
+  /* ---------- Buttons / install ---------- */
+  .install {
+    display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.75rem;
+  }
+  .cmd {
+    font: 15px/1 var(--mono); background: var(--black); color: var(--white);
+    padding: 1rem 1.1rem; border: 3px solid var(--white); border-radius: 6px;
+    overflow-x: auto; white-space: nowrap; max-width: 100%;
+  }
+  .cmd .slash { color: var(--burst); }
+  .btn {
+    font: 400 1.5rem/1 var(--shout); letter-spacing: .04em;
+    background: var(--call); color: var(--white);
+    border: 3px solid var(--white); border-radius: 999px;
+    padding: .85rem 1.6rem; cursor: pointer;
+    box-shadow: 0 6px 0 #8a0d12, 0 10px 18px rgba(0,0,0,.35);
+    text-decoration: none; display: inline-block;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8a0d12; }
+  .btn.copied { background: #1a9b3c; box-shadow: 0 6px 0 #0d5c22; }
+
+  /* ---------- Before / after ---------- */
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .ba figure { margin: 0; border: 6px solid var(--white); background: var(--black); box-shadow: 8px 8px 0 var(--black); }
+  .ba .scene { aspect-ratio: 16 / 10; position: relative; overflow: hidden; display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+  .ba .before .scene {
+    filter: grayscale(1) contrast(1.3) blur(.3px);
+    background: repeating-linear-gradient(#333 0 18px, #2a2a2a 18px 36px);
+    animation: sad-scroll 1.2s linear infinite;
+  }
+  @keyframes sad-scroll { to { background-position: 0 -36px; } }
+  .ba .after .scene { background: radial-gradient(circle, #2f4cf0, var(--studio-deep)); }
+  .ba .scene .shout { font-size: clamp(1.6rem, 3.4vw, 2.6rem); }
+  .ba .before .shout { color: #ddd; }
+  .ba .after .shout { color: var(--burst); }
+  .ba figcaption { background: var(--white); color: var(--black); padding: .8rem 1rem; font-size: .95rem; }
+  .ba figcaption strong { font-family: var(--shout); font-weight: 400; font-size: 1.3rem; letter-spacing: .02em; margin-right: .4rem; }
+  .ba .before figcaption strong { color: #555; }
+  .ba .after figcaption strong { color: var(--call); }
+
+  /* ---------- Features ---------- */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 1rem; }
+  .feature { border-top: 6px solid var(--burst); padding-top: 1rem; }
+  .feature code { font: 1.2rem var(--mono); background: var(--black); padding: .15rem .5rem; color: var(--burst); }
+  .feature h3 { font: 400 1.7rem/1.05 var(--shout); margin: .75rem 0 .5rem; letter-spacing: .02em; }
+  .feature p { font-size: .95rem; }
+
+  /* ---------- But wait ---------- */
+  .wait { background: var(--burst); color: var(--black); }
+  .wait h2 { color: var(--call); text-shadow: 3px 3px 0 var(--black); }
+  .wait-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
+  .wait p { font-size: 1.05rem; }
+  .wait code { background: var(--black); color: var(--burst); padding: .1rem .4rem; font-family: var(--mono); }
+  .demo-pane {
+    background: #0d1117; color: #c9d1d9; font: 14px/1.5 var(--mono);
+    border: 4px solid var(--black); box-shadow: 10px 10px 0 var(--call);
+    padding: 1rem 1.1rem;
+  }
+  .demo-pane .rule { color: #6e7681; display: flex; justify-content: space-between; margin-bottom: .75rem; }
+  .demo-pane .group { font-weight: 700; color: var(--white); margin: .75rem 0 .35rem; }
+  .demo-pane button.item {
+    all: unset; display: flex; gap: .6rem; cursor: pointer; padding: .2rem .25rem; width: 100%;
+    box-sizing: border-box; border-radius: 3px;
+  }
+  .demo-pane button.item:hover { background: #161b22; }
+  .demo-pane button.item:focus-visible { outline: 2px solid var(--burst); }
+  .demo-pane button.item[aria-pressed="true"] .t { text-decoration: line-through; color: #6e7681; }
+  .demo-pane .box { flex: none; }
+  .demo-pane .detail { color: #6e7681; padding-left: 1.6rem; font-size: 13px; margin: 0 0 .25rem; }
+  .demo-pane button.item[aria-pressed="true"] + .detail { display: none; }
+  .demo-pane .done-msg { color: #7ee787; margin-top: .75rem; min-height: 1.5em; }
+
+  /* ---------- Testimonials ---------- */
+  .quotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  blockquote {
+    margin: 0; background: var(--white); color: var(--black); padding: 1.25rem 1.25rem 1rem;
+    box-shadow: 6px 6px 0 var(--black); position: relative;
+  }
+  blockquote p { font: italic 1.08rem/1.45 Georgia, "Times New Roman", serif; }
+  blockquote footer { font-size: .85rem; color: #444; }
+  .dramatization {
+    display: inline-block; margin-top: 1.25rem; font-size: .8rem; opacity: .8;
+    border: 1px solid currentColor; padding: .2rem .5rem;
+  }
+
+  /* ---------- Price ---------- */
+  .price { text-align: center; }
+  .price .ladder { font: 400 clamp(2rem, 5vw, 3.4rem)/1.15 var(--shout); margin: 1.5rem 0; }
+  .price .ladder s { display: block; color: rgba(255,255,255,.6); text-decoration-color: var(--call); text-decoration-thickness: .12em; }
+  .price .ladder .now { display: block; color: var(--burst); font-size: 1.9em; text-shadow: 4px 4px 0 var(--call), 8px 8px 0 var(--black); margin-top: .5rem; }
+  .price p { margin-inline: auto; }
+  .price .install { justify-content: center; }
+
+  /* ---------- Fine print ---------- */
+  .fine {
+    font-size: .72rem; line-height: 1.5; opacity: .75; padding-block: 2.5rem 3rem;
+    border-top: 2px dashed rgba(255,255,255,.35);
+  }
+  .fine p { max-width: 110ch; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .hero-grid, .ba, .wait-grid { grid-template-columns: 1fr; }
+    .features, .quotes { grid-template-columns: 1fr; }
+    .hero-burst { right: -.5rem; top: -2.5rem; --size: 8rem; }
+    section { padding-block: 3.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+    .pane { transform: none; }
+    .caption .a { opacity: 0; }
+    .caption .b { opacity: 1; }
+    .chat-roll { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Tired of scrolling up<span class="line2">forever?</span></h1>
+      <p class="lede">You asked Claude for a review. It gave you a beautiful, eight-point masterpiece. Then you asked one follow-up question and it was gone. Lost in the scrollback. Copied into Notepad like an animal.</p>
+      <p class="lede"><strong>There has to be a better way.</strong></p>
+      <div class="lower-third" role="note">
+        <span class="tag">Live</span>
+        <span class="msg">Operators are not standing by. It's a CLI.</span>
+      </div>
+    </div>
+
+    <div class="tv-holder">
+      <div class="burst hero-burst" aria-hidden="true">As seen in your terminal!</div>
+      <div class="tv">
+        <div class="screen" role="img" aria-label="A terminal where Claude's long response scrolls away, then a Pins pane slides in from the right holding it.">
+          <div class="chat">
+            <div class="chat-roll">
+              <p class="you">&gt; review the settings page</p>
+              <p>Usability (highest value first)</p>
+              <p>1. The save button is hiding below the fold…</p>
+              <p>2. Error messages don't say what to fix…</p>
+              <p>3. The form forgets everything on refresh…</p>
+              <p class="dim">  …and five more brilliant points</p>
+              <p class="you">&gt; wait what was point 2</p>
+              <p>Good question! Let me explain tabs vs spaces.</p>
+              <p class="dim">  ⏺ Read(src/settings.ts)</p>
+              <p class="dim">  ⏺ Read(src/form.ts)</p>
+              <p class="dim">  ⏺ Bash(npm test)</p>
+              <p class="you">&gt; no, POINT 2</p>
+              <p class="dim">  ⏺ Read(src/everything.ts)</p>
+              <p class="dim">  ⏺ Read(src/even-more.ts)</p>
+              <p class="you">&gt; /pin</p>
+            </div>
+          </div>
+          <div class="pane" aria-hidden="true">
+            <div class="title">Pins</div>
+            <div class="rule"><span>── checklist 1/3</span><span>✕</span></div>
+            <p class="ok">☑ <s>Save button below the fold</s></p>
+            <p>☐ Error messages don't say what to fix</p>
+            <p>☐ Form forgets everything on refresh</p>
+          </div>
+          <div class="caption" aria-hidden="true"><span class="a">Actual footage of you, scrolling</span><span class="b">It stays right there!</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section aria-labelledby="ba-h">
+  <div class="wrap">
+    <h2 id="ba-h">Don't let this happen to you</h2>
+    <div class="ba">
+      <figure class="before">
+        <div class="scene"><span class="shout">"Where did it go?!"</span></div>
+        <figcaption><strong>Before.</strong> Scroll up. Scroll up. Overshoot. Scroll down. Open Notepad. Paste. Lose Notepad behind 40 windows.</figcaption>
+      </figure>
+      <figure class="after">
+        <div class="scene"><span class="shout">It's right there.</span></div>
+        <figcaption><strong>After.</strong> Type <code>/pin</code>. Claude's last response sits in a pane beside the chat while you keep working.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="feat-h">
+  <div class="wrap">
+    <h2 id="feat-h">Act now and you'll get</h2>
+    <div class="features">
+      <div class="feature">
+        <code>/pin</code>
+        <h3>Pin the last response</h3>
+        <p>One command. Claude's latest answer goes into the Pins pane, rendered as proper markdown, and it stays put while you keep chatting. Type it again to pin another one underneath.</p>
+      </div>
+      <div class="feature">
+        <code>/pin note</code>
+        <h3>Pin your own notes</h3>
+        <p>"Do items 1, 2 and 7 first." "Ask about the migration." Anything you type after <code>/pin</code> becomes a pin. Your short-term memory, outsourced.</p>
+      </div>
+      <div class="feature">
+        <code>✕ Remove</code>
+        <h3>Toss what you're done with</h3>
+        <p>Every pin has its own Remove button. Close the pane and everything goes at once, a fresh start with zero clicks. You can also type <code>/pin clear</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wait" aria-labelledby="wait-h">
+  <div class="wrap wait-grid">
+    <div>
+      <h2 id="wait-h">But wait, there's more!</h2>
+      <p>Claude loves a numbered list. Now every one of them can be a to-do list.</p>
+      <p>Type <code>/pin checklist</code> and the numbered lists in Claude's last response become checkboxes you can tick off. Each list keeps its heading, sub-bullets tuck in underneath, and the header keeps score.</p>
+      <p><strong>Go on, try it.</strong> This one's real.</p>
+    </div>
+    <div class="demo-pane" id="demo">
+      <div class="rule"><span>── 1 · checklist <span id="score">0/4</span> ──</span><span>✕ Remove</span></div>
+      <div class="group">Before launch</div>
+      <button class="item" aria-pressed="false"><span class="box">☐</span><span class="t">Fix the login bug</span></button>
+      <p class="detail">- Retry the token refresh once</p>
+      <button class="item" aria-pressed="false"><span class="box">☐</span><span class="t">Update the docs</span></button>
+      <button class="item" aria-pressed="false"><span class="box">☐</span><span class="t">Tag the release</span></button>
+      <div class="group">After launch</div>
+      <button class="item" aria-pressed="false"><span class="box">☐</span><span class="t">Tell everyone about /pin</span></button>
+      <div class="done-msg" id="done" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="q-h">
+  <div class="wrap">
+    <h2 id="q-h">Real results*</h2>
+    <div class="quotes">
+      <blockquote>
+        <p>"I used to scroll up forty times a day. Now I scroll up thirty-nine times. That's a 2.5% improvement in my life."</p>
+        <footer>Dev who does maths</footer>
+      </blockquote>
+      <blockquote>
+        <p>"My Notepad window used to be full of pasted code reviews. Now it's just my grocery list again. Thank you."</p>
+        <footer>Recovering copy-paster</footer>
+      </blockquote>
+      <blockquote>
+        <p>"I ticked off all eight review items and the little counter said 8/8. I have never felt so seen by a terminal."</p>
+        <footer>Checklist enthusiast</footer>
+      </blockquote>
+    </div>
+    <span class="dramatization">*Dramatization. Not actual developers. The feelings are real, though.</span>
+  </div>
+</section>
+
+<section class="price" id="order" aria-labelledby="price-h">
+  <div class="wrap">
+    <h2 id="price-h">How much would you pay?</h2>
+    <div class="ladder">
+      <s>$49.99</s>
+      <s>$19.99</s>
+      <s>Three easy payments of $6.66</s>
+      <span class="now">$0</span>
+    </div>
+    <p>That's right. Free. MIT licensed. No shipping, no handling, no knives that cut through a tin can.</p>
+    <div class="install">
+      <code class="cmd" id="cmd"><span class="slash">/plugin</span> install pin --marketplace john-macy/claude-pin</code>
+      <button class="btn" id="copy" type="button">Copy now!</button>
+    </div>
+    <p style="margin-top:1.5rem">Paste it at the Claude Code prompt, answer <code>y</code>, pick a scope. Or <a href="https://github.com/john-macy/claude-pin">see the code on GitHub</a>.</p>
+  </div>
+</section>
+
+<footer class="wrap fine">
+  <p>Requires Claude Code, a fairly recent one; the mod API it uses is in early access. The pane docks beside the chat when your terminal is about 110 columns or wider and sits above the prompt when it's narrower. Closing the pane clears every pin; this is a feature and we will not be taking questions. Pins are kept with the conversation and return with <code>claude --resume</code>. Checklists are made from numbered lists only; bullet lists are left alone, as nature intended. Not available in stores. Not available in any store, really. No operators were harmed. Results typical, actually.</p>
+</footer>
+
+<script>
+  // The working checklist.
+  const items = [...document.querySelectorAll('#demo .item')];
+  const score = document.getElementById('score');
+  const done = document.getElementById('done');
+  const update = () => {
+    const n = items.filter(b => b.getAttribute('aria-pressed') === 'true').length;
+    score.textContent = `${n}/${items.length}`;
+    done.textContent = n === items.length ? 'All done. Now that is value.' : '';
+  };
+  items.forEach(b => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('.box').textContent = on ? '☑' : '☐';
+    update();
+  }));
+
+  // Copy the install command.
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('cmd').textContent);
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy now!'; btn.classList.remove('copied'); }, 2000);
+    } catch {
+      btn.textContent = 'Select and copy it';
+    }
+  });
+</script>
+</body>
+</html>
