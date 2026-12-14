@@ -1,6 +1,6 @@
 # pin
 
-**[Watch the infomercial →](https://john-macy.github.io/claude-pin/)**
+**[Watch the infomercial →](https://burniejm.github.io/claude-pin/)**
 
 A Claude Code mod that keeps Claude's responses in a side pane, so a long review stays on screen while you keep working instead of getting lost in the scrollback.
 
@@ -23,7 +23,7 @@ The pane docks beside the chat when the terminal is about 110 columns or wider, 
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install pin --marketplace john-macy/claude-pin
+/plugin install pin --marketplace burniejm/claude-pin
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope makes it available in every session).
@@ -31,10 +31,10 @@ Answer `y` to add the marketplace, then pick a scope (user scope makes it availa
 From a shell:
 
 ```
-claude plugin install pin --marketplace john-macy/claude-pin
+claude plugin install pin --marketplace burniejm/claude-pin
 ```
 
-In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `john-macy/claude-pin`, then Add plugin.
+In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `burniejm/claude-pin`, then Add plugin.
 
 Requires a recent Claude Code version: the mod API it uses is in early access.
 
